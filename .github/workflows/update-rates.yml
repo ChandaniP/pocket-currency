@@ -1,0 +1,23 @@
+name: Update rates
+on:
+  schedule:
+    - cron: "37 16 * * 1-5"   # weekdays, after the ECB publishes (~16:00 CET)
+  workflow_dispatch: {}        # lets you run it by hand from the Actions tab
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/update_rates.py
+      - name: Commit if rates changed
+        run: |
+          if git diff --quiet; then echo "No change"; exit 0; fi
+          git config user.name "rates-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Rates for $(grep -o "BUILT_DATE='[0-9-]*'" index.html | cut -d"'" -f2)"
+          git push
