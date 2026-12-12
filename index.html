@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d8d8d4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Pocket currency</title>
+<meta name="claude:search" content="An offline currency converter with 30 currencies built in. Type an amount (simple maths like 45*3 works), pick two currencies and see the result, plus a glance list of pinned currencies. Rates are stored in the page and can be edited, bulk-pasted or extended with custom currencies. A plain black, white and yellow layout like a travel money converter.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f2f2ee);--mute:light-dark(#5c5c58,#a9a9a3);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--accInk:#111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-weight:500;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:20px 0 12px}
+header .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px}
+.stamp{color:var(--mute);font-size:14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#2b9a4a;vertical-align:1px}
+.dot.off{background:var(--mute)}
+#install{display:none;border:1px solid var(--ink);background:none;padding:8px 14px;min-height:44px;border-radius:4px}
+</style>
+<header><div class="wrap">
+  <h1>Pocket currency</h1>
+  <span class="stamp"><span class="dot" id="netDot"></span><span id="netTxt">Works offline</span> · rates of <span id="rDate">7 Dec 2026</span></span>
+  <button id="install" type="button">Install as desktop app</button>
+</div></header>
+
+<style>
+.conv{background:var(--plane);padding:clamp(20px,4vw,48px) 0 clamp(24px,4vw,52px)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:end}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.amt{width:100%;font-size:clamp(34px,7vw,64px);font-weight:500;line-height:1.1;border:0;border-bottom:2px solid var(--ink);background:none;padding:4px 0;border-radius:0}
+.amt:focus-visible{outline:none;border-bottom-color:var(--ink);box-shadow:0 3px 0 var(--acc)}
+select{width:100%;min-height:48px;font-size:17px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:4px}
+.swap{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:var(--acc);color:var(--accInk);font-size:22px;line-height:1}
+.out{margin-top:clamp(20px,4vw,40px)}
+.res{font-size:clamp(40px,9vw,88px);font-weight:500;line-height:1.02;letter-spacing:-.01em;word-break:break-word}
+.res b{font-weight:500;background:var(--acc);color:var(--accInk);padding:0 .12em}
+.rate{color:var(--mute);margin-top:10px;font-size:15px}
+.err{color:#c0392b;font-size:14px;min-height:1.4em}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.keys button{border:1px solid var(--line);background:var(--bg);padding:8px 14px;min-height:44px;border-radius:4px}
+@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr) auto}.grid .amtCol{grid-column:1/-1}.swapCol{grid-row:2/4;grid-column:2;align-self:center}.fromCol,.toCol{grid-column:1}}
+</style>
+<section class="conv"><div class="wrap">
+  <div class="grid" id="g">
+    <div class="amtCol" style="grid-column:1/-1">
+      <label for="amt">Amount (maths works: 45*3, 1200/4)</label>
+      <input id="amt" class="amt num" inputmode="decimal" autocomplete="off" value="100">
+      <div class="err" id="err"></div>
+    </div>
+    <div class="fromCol"><label for="from">From</label><select id="from"></select></div>
+    <div class="swapCol"><button class="swap" id="swap" type="button" aria-label="Swap currencies">⇄</button></div>
+    <div class="toCol"><label for="to">To</label><select id="to"></select></div>
+  </div>
+  <div class="out" aria-live="polite">
+    <div class="res num" id="res"></div>
+    <div class="rate num" id="rate"></div>
+  </div>
+  <div class="keys" id="quick"></div>
+</div></section>
+
+<style>
+.sec{padding:clamp(28px,5vw,56px) 0;border-bottom:1px solid var(--line)}
+.sec h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 20px;max-width:65ch}
+.glance{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:0 32px}
+.glance li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.glance .c{font-weight:600;width:3.4em}
+.glance .n{color:var(--mute);font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glance .v{font-size:19px;text-align:right}
+.glance button{background:none;border:0;padding:0;text-align:left;display:flex;align-items:center;gap:10px;flex:1;min-height:44px}
+.x{background:none;border:0;color:var(--mute);width:36px;min-height:44px;font-size:18px}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.add select{max-width:280px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:8px 16px;min-height:44px;border-radius:4px}
+.btn.ghost{background:none;color:var(--ink)}
+</style>
+<section class="sec"><div class="wrap">
+  <h2>At a glance</h2>
+  <p class="sub">Your amount in every pinned currency. Tap a row to make it the target.</p>
+  <ul class="glance num" id="glance"></ul>
+  <div class="add">
+    <select id="pinSel" aria-label="Currency to pin"></select>
+    <button class="btn" id="pinBtn" type="button">Pin</button>
+  </div>
+</div></section>
+
+<style>
+.rt{width:100%;border-collapse:collapse}
+.rt th{text-align:left;font-weight:500;color:var(--mute);font-size:14px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.rt td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rt input{width:100%;max-width:150px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.rt input.ed{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--acc)}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:28px}
+textarea{width:100%;min-height:140px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row input{flex:1 1 110px;font-size:16px;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.msg{font-size:14px;color:var(--mute);min-height:1.4em;margin-top:6px}
+h3{font-size:18px;font-weight:600;margin:0 0 4px}
+@media(max-width:760px){.tools{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec"><div class="wrap">
+  <h2>Rates</h2>
+  <p class="sub">Everything is stored in this page, so it converts with no connection. Each rate is units per 1 euro. Edit any rate when you see a better one (a bank, a booth, your card statement); edits are kept on this device.</p>
+  <div class="scroll">
+  <table class="rt stack num">
+    <thead><tr><th>Code</th><th>Currency</th><th>Per 1 EUR</th><th>1 unit in EUR</th></tr></thead>
+    <tbody id="rtb"></tbody>
+  </table>
+  </div>
+  <div class="tools">
+    <div>
+      <h3>Paste new rates</h3>
+      <p class="sub" style="margin-bottom:8px">One per line, code then units per 1 EUR, e.g. <code>USD 1.0865</code>. Add a date line like <code>date 2026-12-20</code> to restamp.</p>
+      <textarea id="paste" aria-label="Rates to paste" placeholder="USD 1.0865&#10;CAD 1.5447&#10;JPY 174.31"></textarea>
+      <div class="row"><button class="btn" id="applyPaste" type="button">Apply</button><button class="btn ghost" id="copyRates" type="button">Copy current rates</button><button class="btn ghost" id="reset" type="button">Reset to built-in</button></div>
+      <div class="msg" id="pmsg"></div>
+    </div>
+    <div>
+      <h3>Add a currency</h3>
+      <p class="sub" style="margin-bottom:8px">For anything not listed (UZS, AED, VND…). Give its units per 1 EUR.</p>
+      <div class="row">
+        <input id="nCode" placeholder="Code" maxlength="5" aria-label="Currency code" autocapitalize="characters">
+        <input id="nName" placeholder="Name" aria-label="Currency name">
+        <input id="nRate" placeholder="Per 1 EUR" inputmode="decimal" aria-label="Units per 1 euro">
+      </div>
+      <div class="row"><button class="btn" id="addCur" type="button">Add</button></div>
+      <div class="msg" id="amsg"></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+footer{padding:24px 0 40px;color:var(--mute);font-size:14px}
+</style>
+<footer><div class="wrap">
+  <p>Built-in rates: euro reference rates for 7 December 2026, as published by the Banque de France (ECB parities). Indicative mid-market rates only; banks, cards and exchange counters add a margin.</p>
+</div></footer>
+
+<script>
+{
+const BUILT_DATE='2026-12-07';
+const BUILT={EUR:1,USD:1.0865,JPY:174.31,GBP:0.8367,CAD:1.5447,CHF:0.9259,AUD:1.6482,NZD:2.0119,CNY:7.2423,HKD:8.5116,SGD:1.4051,KRW:1425.84,INR:100.751,IDR:19963.79,MYR:4.5231,PHP:69.724,THB:36.783,MXN:21.5174,BRL:6.1798,ZAR:18.9007,TRY:55.4345,ILS:3.582,SEK:11.214,NOK:10.744,DKK:7.4734,PLN:4.43,CZK:24.387,HUF:369.35,RON:5.3491};
+const NAMES={EUR:'Euro',USD:'US dollar',JPY:'Japanese yen',GBP:'Pound sterling',CAD:'Canadian dollar',CHF:'Swiss franc',AUD:'Australian dollar',NZD:'New Zealand dollar',CNY:'Chinese yuan',HKD:'Hong Kong dollar',SGD:'Singapore dollar',KRW:'South Korean won',INR:'Indian rupee',IDR:'Indonesian rupiah',MYR:'Malaysian ringgit',PHP:'Philippine peso',THB:'Thai baht',MXN:'Mexican peso',BRL:'Brazilian real',ZAR:'South African rand',TRY:'Turkish lira',ILS:'Israeli shekel',SEK:'Swedish krona',NOK:'Norwegian krone',DKK:'Danish krone',PLN:'Polish zloty',CZK:'Czech koruna',HUF:'Hungarian forint',RON:'Romanian leu'};
+const KEY='pocketfx.v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let st={from:'CAD',to:'JPY',amt:'100',pins:['USD','EUR','GBP','JPY','INR','CAD'],edits:{},custom:{},date:null};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st={...st,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+const rates=()=>{const r={...BUILT};for(const[k,v]of Object.entries(st.custom))r[k]=v.rate;Object.assign(r,st.edits);return r};
+const nameOf=c=>NAMES[c]||st.custom[c]?.name||c;
+const codes=()=>Object.keys(rates()).sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
+
+const fmt=(v,c)=>{const big=Math.abs(v)>=1000||['JPY','KRW','IDR','HUF'].includes(c);const d=big?(Math.abs(v)<10?2:0):(Math.abs(v)<0.01&&v!==0?6:2);
+  return new Intl.NumberFormat(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}).format(v)};
+const fmtR=v=>new Intl.NumberFormat(undefined,{maximumSignificantDigits:6}).format(v);
+
+const parseAmt=s=>{s=String(s).replace(/,/g,'').replace(/×|x/gi,'*').replace(/÷/g,'/').trim();if(!s)return 0;
+  if(!/^[\d+\-*/().\s]+$/.test(s))return NaN;try{const v=Function('"use strict";return('+s+')')();return Number.isFinite(v)?v:NaN}catch(e){return NaN}};
+
+const conv=(v,f,t)=>{const r=rates();return v/r[f]*r[t]};
+
+function fillSelects(){
+  const opts=codes().map(c=>`<option value="${esc(c)}">${esc(c)} · ${esc(nameOf(c))}</option>`).join('');
+  $('from').innerHTML=opts;$('to').innerHTML=opts;
+  const r=rates();if(!r[st.from])st.from='EUR';if(!r[st.to])st.to='USD';
+  $('from').value=st.from;$('to').value=st.to;
+  $('pinSel').innerHTML=codes().filter(c=>!st.pins.includes(c)).map(c=>`<option value="${esc(c)}">${esc(c)} · ${esc(nameOf(c))}</option>`).join('');
+}
+
+function render(){
+  const v=parseAmt(st.amt);
+  $('err').textContent=Number.isNaN(v)?'Use numbers and + − × ÷ only':'';
+  const n=Number.isNaN(v)?0:v;
+  const out=conv(n,st.from,st.to);
+  $('res').innerHTML=`${esc(fmt(n,st.from))} ${esc(st.from)} = <b>${esc(fmt(out,st.to))} ${esc(st.to)}</b>`;
+  $('rate').textContent=`1 ${st.from} = ${fmtR(conv(1,st.from,st.to))} ${st.to}  ·  1 ${st.to} = ${fmtR(conv(1,st.to,st.from))} ${st.from}`;
+  $('glance').innerHTML=st.pins.filter(c=>rates()[c]).map(c=>`<li><button type="button" data-t="${esc(c)}"><span class="c">${esc(c)}</span><span class="n">${esc(nameOf(c))}</span><span class="v">${esc(fmt(conv(n,st.from,c),c))}</span></button><button class="x" type="button" data-u="${esc(c)}" aria-label="Unpin ${esc(c)}">×</button></li>`).join('');
+  const d=st.date||BUILT_DATE;$('rDate').textContent=new Date(d+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+(Object.keys(st.edits).length?' + your edits':'');
+  save();
+}
+
+function renderTable(){
+  const r=rates();
+  $('rtb').innerHTML=codes().map(c=>`<tr><td><b>${esc(c)}</b></td><td>${esc(nameOf(c))}${st.custom[c]?' <button class="x" type="button" data-del="'+esc(c)+'" aria-label="Remove '+esc(c)+'">×</button>':''}</td><td>${c==='EUR'?'1':`<input data-r="${esc(c)}" value="${esc(r[c])}" inputmode="decimal" aria-label="${esc(c)} per euro" class="${st.edits[c]!=null?'ed':''}">`}</td><td>${esc(fmtR(1/r[c]))}</td></tr>`).join('');
+}
+
+function quick(){
+  $('quick').innerHTML=[10,50,100,500,1000].map(a=>`<button type="button" data-a="${a}">${a}</button>`).join('')+'<button type="button" data-a="">Clear</button>';
+}
+
+const all=()=>{fillSelects();render();renderTable()};
+
+$('amt').value=st.amt;
+$('amt').addEventListener('input',e=>{st.amt=e.target.value;render()});
+$('from').addEventListener('change',e=>{st.from=e.target.value;render()});
+$('to').addEventListener('change',e=>{st.to=e.target.value;render()});
+$('swap').addEventListener('click',()=>{[st.from,st.to]=[st.to,st.from];const v=parseAmt(st.amt);fillSelects();render()});
+$('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.amt=b.dataset.a;$('amt').value=st.amt;render();$('amt').focus()});
+$('glance').addEventListener('click',e=>{const t=e.target.closest('[data-t]'),u=e.target.closest('[data-u]');
+  if(u){st.pins=st.pins.filter(c=>c!==u.dataset.u);fillSelects();render();return}
+  if(t){st.to=t.dataset.t;$('to').value=st.to;render();window.scrollTo({top:0,behavior:'smooth'})}});
+$('pinBtn').addEventListener('click',()=>{const c=$('pinSel').value;if(c&&!st.pins.includes(c)){st.pins.push(c);fillSelects();render()}});
+
+$('rtb').addEventListener('change',e=>{const i=e.target.closest('[data-r]');if(!i)return;const c=i.dataset.r;const v=parseFloat(String(i.value).replace(',','.'));
+  if(!(v>0)){i.value=rates()[c];return}
+  if(BUILT[c]===v)delete st.edits[c];else st.edits[c]=v;render();renderTable()});
+$('rtb').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;const c=d.dataset.del;delete st.custom[c];delete st.edits[c];st.pins=st.pins.filter(x=>x!==c);all()});
+
+$('applyPaste').addEventListener('click',()=>{let n=0,bad=[];
+  for(const line of $('paste').value.split(/\n/)){const m=line.trim().match(/^([A-Za-z]{3,5})[\s:=,;]+([\d.,]+)/);if(!line.trim())continue;
+    const dm=line.trim().match(/^date[\s:=]+(\d{4}-\d{2}-\d{2})/i);if(dm){st.date=dm[1];continue}
+    if(!m){bad.push(line.trim());continue}
+    const c=m[1].toUpperCase(),v=parseFloat(m[2].replace(/,(?=\d{3}\b)/g,'').replace(',','.'));
+    if(c==='EUR'||!(v>0)){bad.push(line.trim());continue}
+    if(!BUILT[c]&&!st.custom[c])st.custom[c]={name:c,rate:v};st.edits[c]=v;n++}
+  $('pmsg').textContent=`Updated ${n} rate${n===1?'':'s'}.`+(bad.length?` Skipped: ${bad.slice(0,3).join(', ')}${bad.length>3?'…':''}`:'');
+  all()});
+$('copyRates').addEventListener('click',async()=>{const r=rates();const txt=`date ${st.date||BUILT_DATE}\n`+Object.keys(r).filter(c=>c!=='EUR').map(c=>`${c} ${r[c]}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('pmsg').textContent='Copied.'}catch(e){$('paste').value=txt;$('pmsg').textContent='Copy blocked — rates placed in the box above to copy by hand.'}});
+$('reset').addEventListener('click',()=>{st.edits={};st.date=null;$('pmsg').textContent='Back to built-in rates (custom currencies kept).';all()});
+$('addCur').addEventListener('click',()=>{const c=$('nCode').value.trim().toUpperCase(),nm=$('nName').value.trim()||c,v=parseFloat($('nRate').value.replace(',','.'));
+  if(!/^[A-Z]{3,5}$/.test(c)){$('amsg').textContent='Code needs 3–5 letters.';return}
+  if(!(v>0)){$('amsg').textContent='Rate must be a positive number.';return}
+  if(BUILT[c]){st.edits[c]=v;$('amsg').textContent=`${c} is built in — rate updated.`}
+  else{st.custom[c]={name:nm,rate:v};delete st.edits[c];if(!st.pins.includes(c))st.pins.push(c);$('amsg').textContent=`Added ${c}.`}
+  $('nCode').value=$('nName').value=$('nRate').value='';all()});
+
+const net=()=>{const on=navigator.onLine;$('netDot').className='dot'+(on?'':' off');$('netTxt').textContent=on?'Works offline':'Offline — all good'};
+addEventListener('online',net);addEventListener('offline',net);net();
+
+quick();all();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+(async()=>{try{const d=await window.claude?.use?.('desktop');if(!d||d.fs)return;const s=await d.install?.state?.();
+  if(s==='available'){const b=$('install');b.style.display='inline-block';b.onclick=()=>d.install.request()}}catch(e){}})();
+}
+</script>
+</body>
+</html>
