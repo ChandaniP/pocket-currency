@@ -1,7 +1,7 @@
 name: Update rates
 on:
   schedule:
-    - cron: "37 16 * * 1-5"   # weekdays, after the ECB publishes (~16:00 CET)
+    - cron: "17 22 * * 1-5"   # weekdays, after the Bank of Canada publishes (by 16:30 ET)
   workflow_dispatch: {}        # lets you run it by hand from the Actions tab
 permissions:
   contents: write
