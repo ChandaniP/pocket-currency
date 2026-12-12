@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Pocket currency</title>
-<meta name="claude:search" content="An offline currency converter with 30 currencies built in. Type an amount (simple maths like 45*3 works), pick two currencies and see the result, plus a glance list of pinned currencies. Rates are stored in the page and can be edited, bulk-pasted or extended with custom currencies. A plain black, white and yellow layout like a travel money converter.">
+<meta name="claude:search" content="An offline currency converter with 31 currencies built in. Type an amount (simple maths like 45*3 works), pick two currencies and see the result, plus a glance list of pinned currencies. Rates are stored in the page and can be edited, bulk-pasted or extended with custom currencies. A plain black, white and yellow layout like a travel money converter.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f2f2ee);--mute:light-dark(#5c5c58,#a9a9a3);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--accInk:#111}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -36,7 +36,7 @@ header h1{font-size:20px}
 </style>
 <header><div class="wrap">
   <h1>Pocket currency</h1>
-  <span class="stamp"><span class="dot" id="netDot"></span><span id="netTxt">Works offline</span> · rates of <span id="rDate">7 Dec 2026</span></span>
+  <span class="stamp"><span class="dot" id="netDot"></span><span id="netTxt">Works offline</span> · rates of <span id="rDate">11 Dec 2026</span></span>
   <button id="install" type="button">Install as desktop app</button>
 </div></header>
 
@@ -150,14 +150,14 @@ h3{font-size:18px;font-weight:600;margin:0 0 4px}
 footer{padding:24px 0 40px;color:var(--mute);font-size:14px}
 </style>
 <footer><div class="wrap">
-  <p>Built-in rates: euro reference rates for 7 December 2026, as published by the Banque de France (ECB parities). Indicative mid-market rates only; banks, cards and exchange counters add a margin.</p>
+  <p>Built-in rates: European Central Bank euro reference rates for 11 December 2026. Indicative mid-market rates only; banks, cards and exchange counters add a margin.</p>
 </div></footer>
 
 <script>
 {
-const BUILT_DATE='2026-12-07';
-const BUILT={EUR:1,USD:1.0865,JPY:174.31,GBP:0.8367,CAD:1.5447,CHF:0.9259,AUD:1.6482,NZD:2.0119,CNY:7.2423,HKD:8.5116,SGD:1.4051,KRW:1425.84,INR:100.751,IDR:19963.79,MYR:4.5231,PHP:69.724,THB:36.783,MXN:21.5174,BRL:6.1798,ZAR:18.9007,TRY:55.4345,ILS:3.582,SEK:11.214,NOK:10.744,DKK:7.4734,PLN:4.43,CZK:24.387,HUF:369.35,RON:5.3491};
-const NAMES={EUR:'Euro',USD:'US dollar',JPY:'Japanese yen',GBP:'Pound sterling',CAD:'Canadian dollar',CHF:'Swiss franc',AUD:'Australian dollar',NZD:'New Zealand dollar',CNY:'Chinese yuan',HKD:'Hong Kong dollar',SGD:'Singapore dollar',KRW:'South Korean won',INR:'Indian rupee',IDR:'Indonesian rupiah',MYR:'Malaysian ringgit',PHP:'Philippine peso',THB:'Thai baht',MXN:'Mexican peso',BRL:'Brazilian real',ZAR:'South African rand',TRY:'Turkish lira',ILS:'Israeli shekel',SEK:'Swedish krona',NOK:'Norwegian krone',DKK:'Danish krone',PLN:'Polish zloty',CZK:'Czech koruna',HUF:'Hungarian forint',RON:'Romanian leu'};
+const BUILT_DATE='2026-12-11';
+const BUILT={EUR:1,USD:1.082,JPY:174.42,GBP:0.83505,CAD:1.5524,CHF:0.9297,AUD:1.6561,NZD:2.0065,CNY:7.2284,HKD:8.4751,SGD:1.4024,KRW:1434.19,INR:100.004,IDR:19898.95,MYR:4.5152,PHP:69.292,THB:36.745,MXN:21.5423,BRL:6.2078,ZAR:18.9058,TRY:55.4064,ILS:3.5935,SEK:11.2785,NOK:10.726,DKK:7.4751,PLN:4.4675,CZK:24.495,HUF:368.43,RON:5.3491,ISK:136.8};
+const NAMES={EUR:'Euro',USD:'US dollar',JPY:'Japanese yen',GBP:'Pound sterling',CAD:'Canadian dollar',CHF:'Swiss franc',AUD:'Australian dollar',NZD:'New Zealand dollar',CNY:'Chinese yuan',HKD:'Hong Kong dollar',SGD:'Singapore dollar',KRW:'South Korean won',INR:'Indian rupee',IDR:'Indonesian rupiah',MYR:'Malaysian ringgit',PHP:'Philippine peso',THB:'Thai baht',MXN:'Mexican peso',BRL:'Brazilian real',ZAR:'South African rand',TRY:'Turkish lira',ILS:'Israeli shekel',SEK:'Swedish krona',NOK:'Norwegian krone',DKK:'Danish krone',PLN:'Polish zloty',CZK:'Czech koruna',HUF:'Hungarian forint',RON:'Romanian leu',ISK:'Icelandic krona'};
 const KEY='pocketfx.v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
