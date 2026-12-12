@@ -290,7 +290,7 @@ const net=()=>{const on=navigator.onLine;$('netDot').className='dot'+(on?'':' of
 addEventListener('online',net);addEventListener('offline',net);net();
 
 quick();all();
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 
 (async()=>{try{const d=await window.claude?.use?.('desktop');if(!d||d.fs)return;const s=await d.install?.state?.();
   if(s==='available'){const b=$('install');b.style.display='inline-block';b.onclick=()=>d.install.request()}}catch(e){}})();
